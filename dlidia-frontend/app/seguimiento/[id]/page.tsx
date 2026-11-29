@@ -38,6 +38,22 @@ const PASOS_SIN_DELIVERY = [
   "Entregado",
 ];
 
+const normalizarTexto = (texto: string) =>
+  texto
+    .trim()
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+
+const normalizarEstado = (estado: string) => {
+  const estadoNormalizado = normalizarTexto(estado);
+
+  return estadoNormalizado === 'preparando'
+    ? 'en preparacion'
+    : estadoNormalizado;
+};
+
 export default function SeguimientoPedido() {
   const params = useParams();
   const id = params.id as string;
@@ -45,6 +61,7 @@ export default function SeguimientoPedido() {
   const [pedido, setPedido] = useState<EstadoPedido | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [socketConectado, setSocketConectado] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -115,12 +132,26 @@ export default function SeguimientoPedido() {
       );
     };
 
+    const manejarConexion = () => {
+      if (!activo) return;
+
+      setSocketConectado(true);
+      unirseAlSeguimiento();
+    };
+
+    const manejarDesconexion = () => {
+      if (activo) setSocketConectado(false);
+    };
+
     socket.on('estado_publico_actualizado', actualizarSeguimiento);
-    socket.on('connect', unirseAlSeguimiento);
+    socket.on('connect', manejarConexion);
+    socket.on('disconnect', manejarDesconexion);
+    socket.on('connect_error', manejarDesconexion);
     socket.connect();
 
     // Si el socket ya estaba conectado, unirse de inmediato a la sala.
     if (socket.connected) {
+      setSocketConectado(true);
       unirseAlSeguimiento();
     }
 
@@ -129,7 +160,9 @@ export default function SeguimientoPedido() {
     return () => {
       activo = false;
       socket.off('estado_publico_actualizado', actualizarSeguimiento);
-      socket.off('connect', unirseAlSeguimiento);
+      socket.off('connect', manejarConexion);
+      socket.off('disconnect', manejarDesconexion);
+      socket.off('connect_error', manejarDesconexion);
       socket.disconnect();
     };
   }, [id]);
@@ -151,16 +184,20 @@ export default function SeguimientoPedido() {
     );
   }
 
-const pasosPedido =
-  pedido.tipo_entrega === "Delivery"
-    ? PASOS_DELIVERY
-    : PASOS_SIN_DELIVERY;
+const esDelivery = normalizarTexto(pedido.tipo_entrega).includes('delivery');
 
-const pasoActual = pasosPedido.indexOf(pedido.estado);
-const pedidoCancelado = pedido.estado === 'Cancelado';
+const pasosPedido = esDelivery
+  ? PASOS_DELIVERY
+  : PASOS_SIN_DELIVERY;
+
+const pasoActual = pasosPedido.findIndex(
+  (paso) => normalizarEstado(paso) === normalizarEstado(pedido.estado)
+);
+
+const pedidoCancelado = normalizarEstado(pedido.estado) === 'cancelado';
+
 const esperandoMotorizado =
-  pedido.tipo_entrega === "Delivery" &&
-  pedido.estado === "Listo";
+  esDelivery && normalizarEstado(pedido.estado) === 'listo';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f8f5f2] px-4 py-8 sm:py-12">
@@ -168,7 +205,40 @@ const esperandoMotorizado =
         <div className="text-center mb-8">
           <p className="text-gray-400 font-bold text-sm uppercase tracking-wide">Pedido</p>
           <h1 className="text-4xl font-extrabold text-[#1a1210]">#{pedido.id}</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Realizado el{' '}
+            {new Date(pedido.fecha_creacion).toLocaleString('es-PE', {
+              dateStyle: 'long',
+              timeStyle: 'short',
+              timeZone: 'America/Lima',
+            })}
+          </p>
         </div>
+
+        {!pedidoCancelado && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCA11D]/40 bg-[#fff9e8] p-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
+                Estado actual de tu pedido
+              </p>
+              <p className="mt-1 text-xl font-extrabold text-[#7A1010]">
+                {pedido.estado}
+              </p>
+            </div>
+
+            <span
+                  className={`rounded-full px-3 py-2 text-xs font-bold shadow-sm ${
+                    socketConectado
+                      ? 'bg-green-50 text-green-700'
+                      : 'bg-gray-100 text-gray-500'
+                  }`}
+                >
+                  {socketConectado
+                    ? '● Seguimiento en tiempo real'
+                    : '● Reconectando…'}
+              </span>
+          </div>
+        )}
 
         {pedidoCancelado ? (
           <div className="mb-8 rounded-xl border border-red-200 bg-red-50 p-5 text-center">
@@ -256,9 +326,27 @@ const esperandoMotorizado =
 
         <Link
           href="/"
-          className="block text-center mt-6 text-sm font-bold text-gray-500 hover:text-[#7A1010]"
+          className="group mx-auto mt-7 flex w-fit items-center gap-2 rounded-xl border border-[#7A1010]/20 bg-[#f8f5f2] px-5 py-3 text-sm font-bold text-[#7A1010] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#7A1010] hover:bg-[#7A1010] hover:text-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DCA11D] focus-visible:ring-offset-2"
         >
-          ← Volver al inicio
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7A1010]/10 text-[#7A1010] transition-colors group-hover:bg-white/15 group-hover:text-white"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4 transition-transform group-hover:-translate-x-0.5"
+            >
+              <path
+                d="M19 12H5m0 0 7 7m-7-7 7-7"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          Volver al menú
         </Link>
       </div>
     </div>

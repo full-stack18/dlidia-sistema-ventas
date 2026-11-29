@@ -23,6 +23,9 @@ export default function PanelAdministradora() {
   const [precio, setPrecio] = useState('');
   const [categoria, setCategoria] = useState('Pollería');
   const [imagenUrl, setImagenUrl] = useState('/platos/default.jpg');
+  const [busquedaPlato, setBusquedaPlato] = useState('');
+  const [categoriaFiltro, setCategoriaFiltro] = useState('Todas');
+
 
   useEffect(() => {
     const token = localStorage.getItem('dlidia_token');
@@ -120,12 +123,36 @@ export default function PanelAdministradora() {
     return <div className="p-8 text-center text-red-600 font-bold">Acceso Denegado. Por favor, inicie sesión con una cuenta de Administrador.</div>;
   }
 
+  const platosFiltrados = platos.filter((plato) => {
+    const texto = `${plato.nombre} ${plato.descripcion ?? ''}`.toLowerCase();
+    const coincideTexto = texto.includes(busquedaPlato.trim().toLowerCase());
+    const coincideCategoria =
+      categoriaFiltro === 'Todas' || plato.categoria === categoriaFiltro;
+
+    return coincideTexto && coincideCategoria;
+  });
+
   return (
-    <div className="p-8 bg-gray-100 min-h-screen font-sans">
+    <div className="min-h-screen bg-[#f5f3ef] px-4 py-5 font-sans text-slate-900 sm:px-6 lg:px-8">
       <AdminNav />
-      <h1 className="text-3xl font-bold text-red-600 mb-8 border-b-2 border-red-200 pb-2">
-        Mantenimiento de Carta - Panel de Administración
-      </h1>
+      <section className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-red-600">
+            Administración de carta
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Mantenimiento de carta
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Registra, actualiza y oculta los platos disponibles para tus clientes.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+          <p className="text-sm font-medium text-slate-500">Platos en la carta</p>
+          <p className="text-2xl font-bold text-slate-900">{platos.length}</p>
+        </div>
+      </section>
 
       <div className="flex flex-col md:flex-row gap-8">
         <div className="w-full md:w-1/3 bg-white p-6 rounded-xl shadow-lg h-fit border-t-4 border-red-600">
@@ -133,19 +160,19 @@ export default function PanelAdministradora() {
           <form onSubmit={guardarPlato} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">Nombre del plato</label>
-              <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required className="w-full border p-2 rounded text-gray-900" placeholder="Ej. Caldo de Gallina" />
+              <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100" placeholder="Ej. Caldo de Gallina" />
             </div>
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">Descripción</label>
-              <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className="w-full border p-2 rounded text-gray-900" placeholder="Ingredientes o detalles..." />
+              <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100" placeholder="Ingredientes o detalles..." />
             </div>
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">Precio (S/)</label>
-              <input type="number" step="0.10" value={precio} onChange={(e) => setPrecio(e.target.value)} required className="w-full border p-2 rounded text-gray-900" />
+              <input type="number" step="0.10" value={precio} onChange={(e) => setPrecio(e.target.value)} required className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100" />
             </div>
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">Categoría</label>
-              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full border p-2 rounded text-gray-900">
+              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100">
                 <option value="Pollería">Pollería</option>
                 <option value="Chifa">Chifa</option>
                 <option value="Bebidas">Bebidas</option>
@@ -158,16 +185,24 @@ export default function PanelAdministradora() {
                 type="text" 
                 value={imagenUrl} 
                 onChange={(e) => setImagenUrl(e.target.value)} 
-                className="w-full border p-2 rounded text-gray-900" 
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100" 
                 placeholder="Ej. /platos/pollo.jpg o https://..." 
               />
               <p className="text-xs text-gray-500 mt-1">Sube la foto a la carpeta public/platos y escribe aquí su nombre, o pega un link web.</p>
             </div>
-            <button type="submit" className="w-full bg-red-600 text-white font-bold py-3 rounded-lg hover:bg-red-700 shadow mt-2">
+            <button type="submit" className="mt-2 w-full rounded-xl bg-red-600 py-3 font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 motion-reduce:transform-none motion-reduce:transition-none">
               {editando ? 'Actualizar Precio/Datos' : 'Guardar en Catálogo'}
             </button>
             {editando && (
-              <button type="button" onClick={() => { setEditando(null); setNombre(''); setPrecio(''); setDescripcion(''); }} className="w-full bg-gray-400 text-white font-bold py-2 rounded-lg mt-2 hover:bg-gray-500">
+              <button type="button" onClick={() => {
+                              setEditando(null);
+                              setNombre('');
+                              setDescripcion('');
+                              setPrecio('');
+                              setCategoria('Pollería');
+                              setImagenUrl('/platos/default.jpg');
+                            }} 
+              className="w-full bg-gray-400 text-white font-bold py-2 rounded-lg mt-2 hover:bg-gray-500">
                 Cancelar Edición
               </button>
             )}
@@ -175,24 +210,95 @@ export default function PanelAdministradora() {
         </div>
 
         <div className="flex-1">
+          <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+            <input
+              type="search"
+              value={busquedaPlato}
+              onChange={(event) => setBusquedaPlato(event.target.value)}
+              placeholder="Buscar por plato o descripción..."
+              aria-label="Buscar platos"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100"
+            />
+
+            <select
+              value={categoriaFiltro}
+              onChange={(event) => setCategoriaFiltro(event.target.value)}
+              aria-label="Filtrar por categoría"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none focus:border-red-600 focus:ring-4 focus:ring-red-100"
+            >
+              <option value="Todas">Todas las categorías</option>
+              <option value="Pollería">Pollería</option>
+              <option value="Chifa">Chifa</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Extras">Extras</option>
+            </select>
+          </div>
+
+          <p className="mb-3 text-sm text-slate-500">
+            Mostrando{' '}
+            <span className="font-semibold text-slate-800">
+              {platosFiltrados.length}
+            </span>{' '}
+            de{' '}
+            <span className="font-semibold text-slate-800">{platos.length}</span> platos
+          </p>
+          
           <div className="grid gap-4">
-            {platos.map((plato) => (
-              <div key={plato.id} className="bg-white p-5 rounded-xl shadow flex justify-between items-center border-l-4 border-yellow-500">
-                <div>
-                  <h3 className="font-bold text-lg text-gray-900">{plato.nombre}</h3>
-                  <p className="text-sm text-gray-500 font-medium">{plato.categoria} {plato.descripcion && `- ${plato.descripcion}`}</p>
-                </div>
-                <div className="flex items-center gap-6">
-                  <span className="font-bold text-green-600 text-xl">S/ {Number(plato.precio).toFixed(2)}</span>
-                  <div className="flex flex-col gap-2">
-                    <button onClick={() => editarPlato(plato)} className="bg-blue-100 text-blue-700 border border-blue-300 px-4 py-1 rounded font-bold hover:bg-blue-200 transition">Editar</button>
-                    <button onClick={() => eliminarPlato(plato.id)} className="bg-red-100 text-red-700 border border-red-300 px-4 py-1 rounded font-bold hover:bg-red-200 transition">Ocultar</button>
-                  </div>
+            {platosFiltrados.map((plato) => (
+              <div
+              key={plato.id}
+              className="group flex flex-col gap-4 rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none sm:flex-row sm:items-center"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <img
+                  src={plato.imagen_url || '/platos/default.jpg'}
+                  alt={plato.nombre}
+                  className="h-20 w-20 shrink-0 rounded-xl bg-slate-100 object-cover"
+                />
+
+                <div className="min-w-0">
+                  <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                    {plato.categoria}
+                  </span>
+                  <h3 className="mt-2 truncate text-lg font-bold text-slate-900">
+                    {plato.nombre}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-sm text-slate-500">
+                    {plato.descripcion || 'Sin descripción'}
+                  </p>
                 </div>
               </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                <span className="text-xl font-bold text-emerald-700">
+                  S/ {Number(plato.precio).toFixed(2)}
+                </span>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => editarPlato(plato)}
+                    className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => eliminarPlato(plato.id)}
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                  >
+                    Ocultar
+                  </button>
+                </div>
+              </div>
+            </div>
             ))}
-            {platos.length === 0 && (
-              <p className="text-gray-500 text-center py-10 italic">No hay platos registrados actualmente.</p>
+            {platosFiltrados.length === 0 && (
+              <p className="rounded-2xl border border-dashed border-slate-300 bg-white py-10 text-center text-slate-500">
+                {platos.length === 0
+                  ? 'Aún no hay platos registrados.'
+                  : 'No se encontraron platos con esa búsqueda o categoría.'}
+              </p>
             )}
           </div>
         </div>

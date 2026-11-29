@@ -331,53 +331,183 @@ const registrarCierre = async () => {
         <AdminNav />
 
         <div className="max-w-6xl mx-auto mt-8 animate-fade-in-up">
-          <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-            <div>
-              <h1 className="text-3xl font-extrabold text-gray-900">Cuadre de Caja</h1>
-              <p className="text-gray-500 font-medium">Revisión de ingresos diarios</p>
+          <div className="mb-8 overflow-hidden rounded-2xl border border-gray-200 border-t-4 border-t-red-600 bg-white shadow-sm">
+            <div className="flex flex-col gap-2 px-6 pb-5 pt-6">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-red-600">
+                Administración · Caja
+              </p>
+              <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">
+                Cuadre de Caja
+              </h1>
+              <p className="text-sm text-gray-500">
+                Revisa ingresos, pagos y cierres según el periodo seleccionado.
+              </p>
             </div>
 
-           <div className="flex flex-col sm:flex-row items-center gap-4">
-              <label className="flex flex-col gap-1 font-bold text-gray-700">
-                Desde:
+            <div className="grid grid-cols-1 gap-4 border-t border-gray-100 bg-gray-50/70 p-6 sm:grid-cols-2">
+              <label className="flex flex-col gap-2 text-sm font-bold text-gray-700">
+                Desde
                 <input
                   type="date"
                   value={fechaDesde}
                   max={fechaHasta}
                   onChange={(e) => setFechaDesde(e.target.value)}
-                  className="border-2 border-gray-300 rounded-lg p-2 font-bold text-gray-800 focus:border-red-600 focus:ring-0"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 font-semibold text-gray-800 outline-none transition focus:border-red-600 focus:ring-2 focus:ring-red-100"
                 />
               </label>
 
-              <label className="flex flex-col gap-1 font-bold text-gray-700">
-                Hasta:
+              <label className="flex flex-col gap-2 text-sm font-bold text-gray-700">
+                Hasta
                 <input
                   type="date"
                   value={fechaHasta}
                   min={fechaDesde}
                   onChange={(e) => setFechaHasta(e.target.value)}
-                  className="border-2 border-gray-300 rounded-lg p-2 font-bold text-gray-800 focus:border-red-600 focus:ring-0"
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 font-semibold text-gray-800 outline-none transition focus:border-red-600 focus:ring-2 focus:ring-red-100"
                 />
               </label>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="bg-gradient-to-br from-green-600 to-green-800 p-6 rounded-2xl shadow-lg text-white transform transition hover:scale-105">
-              <h3 className="text-green-100 font-bold mb-1">Ingresos Totales (S/)</h3>
-              <p className="text-4xl font-extrabold">S/ {total.toFixed(2)}</p>
+          <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="min-h-[150px] rounded-2xl bg-gradient-to-br from-green-600 to-green-800 p-6 text-white shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-lg">
+              <p className="text-sm font-bold text-green-100">Ingresos Totales (S/)</p>
+              <p className="mt-3 text-4xl font-extrabold tracking-tight">
+                S/ {total.toFixed(2)}
+              </p>
+              <p className="mt-2 text-xs font-medium text-green-100">
+                Ventas del periodo seleccionado
+              </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-gray-500 font-bold mb-1">Total de Pedidos</h3>
-              <p className="text-4xl font-extrabold text-gray-900">{ventas.length}</p>
+
+            <div className="min-h-[150px] rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md">
+              <p className="text-sm font-bold text-gray-500">Total de pedidos</p>
+              <p className="mt-3 text-4xl font-extrabold tracking-tight text-gray-900">
+                {ventas.length}
+              </p>
+              <p className="mt-2 text-xs font-medium text-gray-500">
+                Ventas registradas en el periodo
+              </p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-gray-500 font-bold mb-1">Ticket Promedio</h3>
-              <p className="text-4xl font-extrabold text-blue-600">
+
+            <div className="min-h-[150px] rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md">
+              <p className="text-sm font-bold text-gray-500">Ticket promedio</p>
+              <p className="mt-3 text-4xl font-extrabold tracking-tight text-blue-600">
                 S/ {ventas.length > 0 ? (total / ventas.length).toFixed(2) : '0.00'}
+              </p>
+              <p className="mt-2 text-xs font-medium text-gray-500">
+                Promedio por pedido
               </p>
             </div>
           </div>
+
+          <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-8">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-extrabold text-gray-900">
+                Pedidos pendientes de pago
+              </h2>
+
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  pedidosPendientes.length > 0
+                    ? 'bg-[#fff5d6] text-[#7A1010]'
+                    : 'bg-green-50 text-green-700'
+                }`}
+              >
+                {pedidosPendientes.length}{' '}
+                {pedidosPendientes.length === 1
+                  ? 'pedido pendiente'
+                  : 'pedidos pendientes'}
+              </span>
+            </div>
+
+            {cargandoPendientes ? (
+              <p className="text-gray-500">Cargando pedidos pendientes...</p>
+            ) : pedidosPendientes.length === 0 ? (
+              <p className="text-gray-500">No hay pedidos pendientes de pago.</p>
+            ) : (
+              <div className="space-y-4">
+                {pedidosPendientes.map((pedido) => (
+                  <div
+                    key={pedido.id}
+                    className="flex flex-col md:flex-row md:items-center justify-between gap-4 border border-gray-200 rounded-xl p-4"
+                  >
+                    <div>
+                      <p className="font-bold text-gray-900">Pedido #{pedido.id}</p>
+                      <p className="text-sm text-gray-500">
+                        {pedido.tipo_entrega} · Estado: {pedido.estado}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        Creado el{' '}
+                        {new Date(pedido.fecha_creacion).toLocaleString('es-PE', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'America/Lima',
+                        })}
+                      </p>
+                      {pedido.detalles?.length > 0 && (
+                        <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                          {pedido.detalles.map((detalle) => (
+                            <li key={detalle.id}>
+                              {detalle.cantidad}x {detalle.nombre}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="font-extrabold text-green-700">
+                        S/ {Number(pedido.total).toFixed(2)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <label className="flex flex-col gap-1 text-sm font-semibold text-gray-700">
+                        <span>Método de pago</span>
+
+                        <select
+                          value={metodosSeleccionados[pedido.id] || 'Efectivo'}
+                          onChange={(e) =>
+                            setMetodosSeleccionados((actuales) => ({
+                              ...actuales,
+                              [pedido.id]: e.target.value
+                            }))
+                          }
+                          className="min-w-[180px] rounded-lg border border-gray-400 bg-white px-3 py-2 text-gray-900 font-semibold focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200"
+                          style={{ color: '#111827', backgroundColor: '#ffffff', opacity: 1 }}
+                        >
+                          <option value="Efectivo">Efectivo</option>
+                          <option value="Yape">Yape</option>
+                          <option value="Plin">Plin</option>
+                          <option value="Tarjeta">Tarjeta</option>
+                          <option value="Otro">Otro</option>
+                        </select>
+                      </label>
+
+                      <button
+                        onClick={() => registrarPago(pedido.id)}
+                        disabled={pedidoCobrando === pedido.id}
+                        className="inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-300 disabled:cursor-wait disabled:opacity-60"
+                        style={{
+                          height: '44px',
+                          minHeight: '44px',
+                          width: 'auto',
+                          padding: '0 16px',
+                          fontSize: '15px',
+                          lineHeight: '20px'
+                        }}
+                      >
+                        {pedidoCobrando === pedido.id
+                          ? 'Registrando...'
+                          : 'Registrar pago'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
           <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-8">
             <h2 className="text-xl font-extrabold text-gray-900 mb-2">
@@ -414,6 +544,12 @@ const registrarCierre = async () => {
               </label>
             </div>
 
+            {montoContado.trim() === '' && !cierreRegistrado && (
+              <p className="mt-3 text-sm text-gray-500">
+                Ingresa el efectivo contado para habilitar el cierre.
+              </p>
+            )}
+
             {(fechaDesde !== obtenerFechaLocal() || fechaHasta !== obtenerFechaLocal()) && (
               <p className="mt-3 text-sm text-amber-700">
                 Seleccionaste un rango distinto de hoy. El cierre solo se registra cuando el rango corresponde al día actual.
@@ -423,8 +559,16 @@ const registrarCierre = async () => {
             <button
               type="button"
               onClick={registrarCierre}
-              disabled={cerrandoCaja || cierreRegistrado !== null || fechaDesde !== obtenerFechaLocal() || fechaHasta !== obtenerFechaLocal()}
-              className="mt-5 rounded-lg bg-red-600 px-5 py-3 font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                cerrandoCaja ||
+                cierreRegistrado !== null ||
+                fechaDesde !== obtenerFechaLocal() ||
+                fechaHasta !== obtenerFechaLocal() ||
+                montoContado.trim() === '' ||
+                !Number.isFinite(Number(montoContado)) ||
+                Number(montoContado) < 0
+              }
+              className="mt-5 rounded-lg bg-red-600 px-5 py-3 font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600 disabled:opacity-100"
             >
               {cerrandoCaja
                 ? 'Registrando cierre...'
@@ -485,8 +629,16 @@ const registrarCierre = async () => {
                         <td className="p-3 text-right text-gray-700">
                           S/ {Number(cierre.monto_contado).toFixed(2)}
                         </td>
-                        <td className="p-3 text-right font-bold text-gray-900">
-                          S/ {Number(cierre.diferencia).toFixed(2)}
+                        <td className="p-3 text-right">
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${
+                              Number(cierre.diferencia) === 0
+                                ? 'bg-green-50 text-green-700'
+                                : 'bg-red-50 text-red-700'
+                            }`}
+                          >
+                            S/ {Number(cierre.diferencia).toFixed(2)}
+                          </span>
                         </td>
                         <td className="p-3 text-gray-700">
                           {cierre.observacion || '—'}
@@ -510,9 +662,18 @@ const registrarCierre = async () => {
                 </p>
               </div>
 
-              <div className="rounded-lg bg-red-50 px-4 py-2 text-red-800">
-                <span className="font-semibold">Cantidad: </span>
-                {anulaciones.length}
+              <div className="flex flex-wrap gap-2">
+                <div className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800">
+                  <span className="font-semibold">Cantidad:</span> {anulaciones.length}
+                </div>
+
+                <div className="rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-800">
+                  Monto anulado: S/ {
+                    anulaciones
+                      .reduce((suma, anulacion) => suma + (Number(anulacion.total) || 0), 0)
+                      .toFixed(2)
+                  }
+                </div>
               </div>
             </div>
 
@@ -553,13 +714,25 @@ const registrarCierre = async () => {
                           {anulacion.nombre_cliente || 'Sin nombre'}
                         </td>
                         <td className="p-3 text-gray-700">
-                          {anulacion.tipo_entrega}
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                              anulacion.tipo_entrega?.toLowerCase().includes('delivery')
+                                ? 'bg-blue-100 text-blue-700'
+                                : anulacion.tipo_entrega?.toLowerCase().includes('llevar')
+                                  ? 'bg-orange-100 text-orange-700'
+                                  : 'bg-purple-100 text-purple-700'
+                            }`}
+                          >
+                            {anulacion.tipo_entrega}
+                          </span>
                         </td>
                         <td className="p-3 text-gray-700">
                           {anulacion.usuario || 'No identificado'}
                         </td>
                         <td className="p-3 text-right font-semibold text-red-700">
-                          S/ {Number(anulacion.total).toFixed(2)}
+                            <span className="inline-flex rounded-full bg-red-50 px-3 py-1 text-sm font-bold text-red-700">
+                              S/ {Number(anulacion.total).toFixed(2)}
+                            </span>
                         </td>
                       </tr>
                     ))}
@@ -575,80 +748,15 @@ const registrarCierre = async () => {
             )}
           </section>  
 
-          <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-8">
-            <h2 className="text-xl font-extrabold text-gray-900 mb-4">
-              Pedidos pendientes de pago
-            </h2>
-
-            {cargandoPendientes ? (
-              <p className="text-gray-500">Cargando pedidos pendientes...</p>
-            ) : pedidosPendientes.length === 0 ? (
-              <p className="text-gray-500">No hay pedidos pendientes de pago.</p>
-            ) : (
-              <div className="space-y-4">
-                {pedidosPendientes.map((pedido) => (
-                  <div
-                    key={pedido.id}
-                    className="flex flex-col md:flex-row md:items-center justify-between gap-4 border border-gray-200 rounded-xl p-4"
-                  >
-                    <div>
-                      <p className="font-bold text-gray-900">Pedido #{pedido.id}</p>
-                      <p className="text-sm text-gray-500">
-                        {pedido.tipo_entrega} · Estado: {pedido.estado}
-                      </p>
-                      <p className="font-extrabold text-green-700">
-                        S/ {Number(pedido.total).toFixed(2)}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <label className="flex flex-col gap-1 text-sm font-semibold text-gray-700">
-                        <span>Método de pago</span>
-
-                        <select
-                          value={metodosSeleccionados[pedido.id] || 'Efectivo'}
-                          onChange={(e) =>
-                            setMetodosSeleccionados((actuales) => ({
-                              ...actuales,
-                              [pedido.id]: e.target.value
-                            }))
-                          }
-                          className="min-w-[180px] rounded-lg border border-gray-400 bg-white px-3 py-2 text-gray-900 font-semibold focus:border-green-600 focus:outline-none focus:ring-2 focus:ring-green-200"
-                          style={{ color: '#111827', backgroundColor: '#ffffff', opacity: 1 }}
-                        >
-                          <option value="Efectivo">Efectivo</option>
-                          <option value="Yape">Yape</option>
-                          <option value="Plin">Plin</option>
-                          <option value="Tarjeta">Tarjeta</option>
-                          <option value="Otro">Otro</option>
-                        </select>
-                      </label>
-
-                      <button
-                        onClick={() => registrarPago(pedido.id)}
-                        disabled={pedidoCobrando === pedido.id}
-                        className="inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-300 disabled:cursor-wait disabled:opacity-60"
-                        style={{
-                          height: '44px',
-                          minHeight: '44px',
-                          width: 'auto',
-                          padding: '0 16px',
-                          fontSize: '15px',
-                          lineHeight: '20px'
-                        }}
-                      >
-                        {pedidoCobrando === pedido.id
-                          ? 'Registrando...'
-                          : 'Registrar pago'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-x-auto">
+            <div className="px-6 pt-6 pb-3">
+              <h2 className="text-xl font-extrabold text-gray-900">
+                Ventas del periodo
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Pedidos con pago registrado dentro del rango seleccionado.
+              </p>
+            </div>
             {cargando ? (
               <div className="p-10 text-center text-gray-500 font-bold animate-pulse">Consultando base de datos...</div>
             ) : ventas.length === 0 ? (

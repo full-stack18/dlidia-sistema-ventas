@@ -53,6 +53,8 @@ export default function PanelAdministrativo() {
   const [historialPedido, setHistorialPedido] = useState<HistorialEstadoPedido[]>([]);
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
   const [errorHistorial, setErrorHistorial] = useState('');
+  const [estadoFiltro, setEstadoFiltro] = useState('Activos');
+  const [socketConectado, setSocketConectado] = useState(socket.connected);
 
   useEffect(() => {
     const token = localStorage.getItem('dlidia_token');
@@ -99,6 +101,10 @@ export default function PanelAdministrativo() {
           limite: String(LIMITE_POR_PAGINA)
         });
 
+        if (estadoFiltro !== 'Todos') {
+          params.set('estado', estadoFiltro);
+        }
+
         const data = await apiFetch<{
           items: Pedido[];
           total: number;
@@ -140,7 +146,7 @@ export default function PanelAdministrativo() {
       cargarMotorizados();
     }
 
-  }, [fechaDesde, fechaHasta, pagina]);
+  }, [fechaDesde, fechaHasta, pagina, estadoFiltro]);
 
   useEffect(() => {
   const token = localStorage.getItem('dlidia_token');
@@ -155,6 +161,14 @@ export default function PanelAdministrativo() {
   } catch {
     return;
   }
+  const marcarConectado = () => setSocketConectado(true);
+  const marcarDesconectado = () => setSocketConectado(false);
+
+  socket.on('connect', marcarConectado);
+  socket.on('disconnect', marcarDesconectado);
+  socket.connect();
+
+  if (socket.connected) marcarConectado();
 
   socket.connect();
 
@@ -174,6 +188,8 @@ export default function PanelAdministrativo() {
   return () => {
     socket.off('nuevo_pedido');
     socket.off('estado_actualizado');
+    socket.off('connect', marcarConectado);
+    socket.off('disconnect', marcarDesconectado);
     socket.disconnect();
   };
 }, []);
@@ -333,14 +349,47 @@ export default function PanelAdministrativo() {
   return (
     <div className="p-8 bg-gray-100 min-h-screen font-sans">
       <AdminNav />
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-red-600">Dashboard Administrativo - D' Lidia</h1>
-        <div className="bg-green-600 text-white px-6 py-2 rounded shadow-lg text-xl font-bold">
-          Caja del día: S/ {ventasTotales.toFixed(2)}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="mb-1 text-sm font-semibold uppercase tracking-[0.18em] text-red-600">
+            Gestión de cocina
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Centro de pedidos
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Revisa los pedidos y actualiza su preparación.
+          </p>
+          <div
+            role="status"
+            aria-live="polite"
+            className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${
+              socketConectado
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-2.5 w-2.5 rounded-full ${
+                socketConectado ? 'bg-emerald-500 motion-safe:animate-pulse' : 'bg-amber-500'
+              }`}
+            />
+            {socketConectado
+              ? 'Pedidos en tiempo real conectados'
+              : 'Sin conexión en tiempo real'}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-200 bg-white px-5 py-3 shadow-sm">
+          <p className="text-sm font-medium text-slate-500">Caja del día</p>
+          <p className="text-2xl font-bold text-emerald-700">
+            S/ {ventasTotales.toFixed(2)}
+          </p>
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-end">
         <label className="flex flex-col gap-2 text-sm font-semibold text-gray-700">
           Desde
           <input
@@ -363,12 +412,87 @@ export default function PanelAdministrativo() {
           />
         </label>
 
+        <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
+          Estado
+          <select
+            value={estadoFiltro}
+            onChange={(event) => {
+              setEstadoFiltro(event.target.value);
+              setPagina(1);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2"
+          >
+            <option value="Activos">Activos</option>
+            <option value="Todos">Todos los pedidos</option>
+            <option value="Pendiente">Pendientes</option>
+            <option value="En Preparación">En preparación</option>
+            <option value="Listo">Listos</option>
+            <option value="Asignado">Asignados</option>
+            <option value="Recogido">Recogidos</option>
+            <option value="En camino">En camino</option>
+            <option value="Entregado">Entregados</option>
+            <option value="Cancelado">Cancelados</option>
+          </select>
+        </label>
+
+        <button
+          type="button"
+          onClick={() => {
+            const hoy = obtenerFechaLima();
+            setFechaDesde(hoy);
+            setFechaHasta(hoy);
+            setPagina(1);
+          }}
+          className="rounded-xl bg-[#7A1010] px-4 py-2.5 font-semibold text-white shadow-sm transition hover:bg-[#5f0c0c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A1010] motion-reduce:transition-none"
+        >
+          Ver pedidos de hoy
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const hasta = obtenerFechaLima();
+            const desde = new Date();
+            desde.setDate(desde.getDate() - 30);
+
+            setFechaDesde(obtenerFechaLima(desde));
+            setFechaHasta(hasta);
+            setPagina(1);
+          }}
+          className="rounded-xl border border-[#7A1010] bg-white px-4 py-2.5 font-semibold text-[#7A1010] transition hover:bg-red-50 motion-reduce:transition-none"
+        >
+          Ver últimos 30 días
+        </button>
+
         {errorRango && (
           <p className="text-sm font-semibold text-red-600">{errorRango}</p>
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {pedidos.length === 0 && (
+        <section
+          role="status"
+          className="mb-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center shadow-sm"
+        >
+          <div className="mb-3 text-4xl" aria-hidden="true">
+            🍽️
+          </div>
+          <h2 className="text-lg font-bold text-slate-800">
+            No hay pedidos para estas fechas
+          </h2>
+          <p className="mt-2 text-sm text-slate-500">
+            Prueba con otro rango. Los pedidos nuevos aparecerán aquí automáticamente.
+          </p>
+        </section>
+      )}
+
+      <div
+        className={`grid grid-cols-1 items-start gap-4 ${
+          pedidos.length === 1
+            ? 'mx-auto w-full max-w-2xl'
+            : 'md:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
         {pedidos.map((pedido) => (
           <PedidoCard
             key={pedido.id}

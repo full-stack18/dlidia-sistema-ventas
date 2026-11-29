@@ -210,7 +210,7 @@ export const guardarPedidoConDetalles = async ({
     }
 };
 
-const construirFiltroFechaPedidos = (desde = null, hasta = null) => {
+const construirFiltroFechaPedidos = (desde = null, hasta = null, estado = null) => {
     const condiciones = [];
     const parametros = [];
 
@@ -228,6 +228,13 @@ const construirFiltroFechaPedidos = (desde = null, hasta = null) => {
         );
     }
 
+    if (estado === 'Activos') {
+        condiciones.push("p.estado NOT IN ('Entregado', 'Cancelado')");
+    } else if (estado) {
+        parametros.push(estado);
+        condiciones.push(`p.estado = $${parametros.length}`);
+    }
+
     return {
         filtroFecha: condiciones.length
             ? `WHERE ${condiciones.join(' AND ')}`
@@ -236,9 +243,9 @@ const construirFiltroFechaPedidos = (desde = null, hasta = null) => {
     };
 };
 
-export const obtenerTodosLosPedidos = async (desde = null, hasta = null) => {
+export const obtenerTodosLosPedidos = async (desde = null, hasta = null, estado = null) => {
     const { filtroFecha, parametros } =
-        construirFiltroFechaPedidos(desde, hasta);
+        construirFiltroFechaPedidos(desde, hasta, estado);
 
     const query = `
         ${consultaPedidosConDetalles}
@@ -255,10 +262,11 @@ export const obtenerPedidosPaginados = async (
     desde,
     hasta,
     pagina,
-    limite
+    limite,
+    estado = null
 ) => {
     const { filtroFecha, parametros } =
-        construirFiltroFechaPedidos(desde, hasta);
+        construirFiltroFechaPedidos(desde, hasta, estado);
 
     const indiceLimite = parametros.length + 1;
     const indiceOffset = parametros.length + 2;

@@ -20,7 +20,8 @@ export const obtenerPedidos = async (req, res, next) => {
             req.query.desde,
             req.query.hasta,
             req.query.pagina,
-            req.query.limite
+            req.query.limite,
+            req.query.estado
         );
 
         return res.status(200).json(pedidos);
@@ -143,10 +144,12 @@ export const consultarEstadoPublico = async (req, res, next) => {
         }
 
        return res.status(200).json({
-            id: pedido.id,
-            estado: pedido.estado,
-            tipo_entrega: pedido.tipo_entrega,
-            total: Number(pedido.total)
+        id: pedido.id,
+        estado: pedido.estado,
+        tipo_entrega: pedido.tipo_entrega,
+        total: Number(pedido.total),
+        fecha_creacion: pedido.fecha_creacion,
+        detalles: pedido.detalles ?? []
         });
     } catch (error) {
         next(error);

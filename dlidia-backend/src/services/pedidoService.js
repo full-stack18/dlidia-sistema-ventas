@@ -35,6 +35,8 @@ const validarRangoFechas = (desde, hasta) => {
     }
 };
 
+
+
 //OBSERVER
 const emitirEstadoPedido = (io, pedido) => {
     // Avisar al personal de Cocina y Administración.
@@ -128,7 +130,8 @@ export const listarPedidos = async (
     desde,
     hasta,
     pagina,
-    limite
+    limite,
+    estado
 ) => {
     if (!['Cajero', 'Administradora', 'Cocina'].includes(usuarioRol)) {
         const error = new Error(
@@ -167,6 +170,14 @@ export const listarPedidos = async (
         }
     }
 
+    const estadosPermitidos = [...Object.values(ESTADOS_PEDIDO), 'Activos'];
+
+    if (estado && !estadosPermitidos.includes(estado)) {
+        const error = new Error('El filtro de estado no es válido');
+        error.status = 400;
+        throw error;
+    }
+
     // Conserva la respuesta actual para las pantallas existentes.
     const solicitaPaginacion =
         pagina !== undefined || limite !== undefined;
@@ -174,7 +185,8 @@ export const listarPedidos = async (
     if (!solicitaPaginacion) {
         return pedidoRepository.obtenerTodosLosPedidos(
             tieneDesde ? desde : undefined,
-            tieneHasta ? hasta : undefined
+            tieneHasta ? hasta : undefined,
+            estado
         );
     }
 
@@ -201,7 +213,8 @@ export const listarPedidos = async (
         tieneDesde ? desde : undefined,
         tieneHasta ? hasta : undefined,
         paginaNumero,
-        limiteNumero
+        limiteNumero,
+        estado
     );
 };
 

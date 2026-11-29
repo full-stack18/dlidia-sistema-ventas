@@ -46,8 +46,8 @@ export default function Ubicacion() {
               <div>
                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Dirección Exacta</h3>
                 <p className="text-[#1a1210] font-semibold text-lg leading-snug">
-                  Av. Principal 123, Frente a la Plaza<br/>
-                  Quilmaná, Cañete
+                  Av. Lima 121<br />
+                  Quilmaná 15712, Perú
                 </p>
               </div>
 
@@ -55,29 +55,35 @@ export default function Ubicacion() {
                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Horario de Atención</h3>
                 <ul className="text-[#1a1210] font-medium space-y-1">
                   <li className="flex justify-between border-b border-gray-50 pb-1">
-                    <span>Lunes a Jueves:</span> 
-                    <span className="font-bold text-[#7A1010]">12:00 PM - 10:00 PM</span>
+                    <span>Lunes a viernes:</span>
+                    <span className="font-bold text-[#7A1010]">
+                      5:30 p. m. - 10:30 p. m.
+                    </span>
                   </li>
                   <li className="flex justify-between border-b border-gray-50 pb-1">
-                    <span>Viernes a Domingo:</span> 
-                    <span className="font-bold text-[#7A1010]">12:00 PM - 11:30 PM</span>
+                    <span>Sábado y domingo:</span>
+                    <span className="font-bold text-[#7A1010]">
+                      12:00 p. m. - 10:30 p. m.
+                    </span>
                   </li>
                 </ul>
               </div>
 
               <div>
                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Contacto Directo</h3>
-                <p className="text-[#1a1210] font-extrabold text-xl">📞 (01) 234-5678</p>
+                <a href="tel:+51915037269" className="text-[#1a1210] font-extrabold text-xl">
+                  +51 915 037 269
+                </a>
               </div>
             </div>
 
             <a 
-              href="https://www.google.com/maps/place/Chifa+Polleria+D'Lidia/@-12.95308,-76.3846234,17z" 
+              href="https://www.google.com/maps/dir/?api=1&destination=Chifa%20Polleria%20D%27Lidia%2C%20Av.%20Lima%20121%2C%20Quilmana%2015712%2C%20Peru&travelmode=driving"
               target="_blank" 
               rel="noopener noreferrer"
               className="mt-10 w-full bg-[#DCA11D] text-[#1a1210] font-extrabold py-4 rounded-xl hover:bg-yellow-500 transition-colors shadow-md text-center flex justify-center items-center gap-2"
             >
-              Abrir en Google Maps 🗺️
+               Cómo llegar
             </a>
           </div>
 

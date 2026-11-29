@@ -42,32 +42,141 @@ export default function PedidoCard({
   onAbrirHistorial,
   onAnularPedido
 }: PedidoCardProps) {
-  const colorEstado =
-    pedido.estado === 'Pendiente' ? 'border-red-500' :
-    pedido.estado === 'En Preparación' ? 'border-yellow-500' :
-    pedido.estado === 'Listo' ? 'border-blue-500' :
-    pedido.estado === 'Asignado' ? 'border-purple-500' :
-    pedido.estado === 'Recogido' ? 'border-indigo-500' :
-    pedido.estado === 'En camino' ? 'border-cyan-500' :
-    pedido.estado === 'Cancelado' ? 'border-red-700' :
-    'border-green-600';
+  const estilosEstado: Record<string, { borde: string; insignia: string }> = {
+    Pendiente: {
+      borde: 'border-amber-500',
+      insignia: 'bg-amber-50 text-amber-700 ring-amber-200'
+    },
+    'En Preparación': {
+      borde: 'border-orange-500',
+      insignia: 'bg-orange-50 text-orange-700 ring-orange-200'
+    },
+    Listo: {
+      borde: 'border-emerald-500',
+      insignia: 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+    },
+    Asignado: {
+      borde: 'border-violet-500',
+      insignia: 'bg-violet-50 text-violet-700 ring-violet-200'
+    },
+    Recogido: {
+      borde: 'border-indigo-500',
+      insignia: 'bg-indigo-50 text-indigo-700 ring-indigo-200'
+    },
+    'En camino': {
+      borde: 'border-sky-500',
+      insignia: 'bg-sky-50 text-sky-700 ring-sky-200'
+    },
+    Entregado: {
+      borde: 'border-green-600',
+      insignia: 'bg-green-50 text-green-700 ring-green-200'
+    },
+    Cancelado: {
+      borde: 'border-red-700',
+      insignia: 'bg-red-50 text-red-700 ring-red-200'
+    }
+  };
+
+const estiloEstado = estilosEstado[pedido.estado] ?? {
+  borde: 'border-slate-400',
+  insignia: 'bg-slate-100 text-slate-700 ring-slate-200'
+};
+
+const pasosCocina = ['Pendiente', 'En Preparación', 'Listo'];
+
+const estadosPosteriores = [
+  'Asignado',
+  'Recogido',
+  'En camino',
+  'Entregado'
+];
+
+const progresoCocina =
+  pedido.estado === 'Pendiente'
+    ? 0
+    : pedido.estado === 'En Preparación'
+      ? 1
+      : pedido.estado === 'Listo' || estadosPosteriores.includes(pedido.estado)
+        ? 2
+        : -1;
 
   return (
     <article
-      className={`rounded border-l-4 bg-white p-4 text-gray-800 shadow-md ${colorEstado}`}
+      className={`group rounded-2xl border border-slate-200 border-l-4 ${estiloEstado.borde} bg-white p-5 text-slate-800 shadow-sm transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none`}
     >
-      <div className="mb-2 flex justify-between border-b pb-2">
-        <h2 className="text-xl font-bold text-gray-900">
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <h2 className="text-xl font-bold tracking-tight text-slate-900">
           Pedido #{pedido.id}
         </h2>
-        <span className="font-bold text-gray-700">{pedido.estado}</span>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${estiloEstado.insignia}`}
+        >
+          {pedido.estado}
+        </span>
       </div>
 
-      <p className="text-gray-600">Origen: {pedido.origen}</p>
-      <p className="text-sm text-gray-500">
-        Creado: {formatearFecha(pedido.fecha_creacion)}
-      </p>
-      <p className="text-gray-600">Entrega: {pedido.tipo_entrega}</p>
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="rounded-xl bg-slate-50 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Origen
+          </p>
+          <p className="mt-1 font-medium text-slate-800">{pedido.origen}</p>
+        </div>
+
+        <div className="rounded-xl bg-slate-50 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Creado
+          </p>
+          <p className="mt-1 text-sm font-medium text-slate-800">
+            {formatearFecha(pedido.fecha_creacion)}
+          </p>
+        </div>
+
+        <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Tipo de entrega
+          </p>
+          <span
+            className={`mt-1 inline-flex rounded-full px-3 py-1 text-sm font-semibold ${
+              pedido.tipo_entrega.toLowerCase().includes('delivery')
+                ? 'bg-blue-100 text-blue-700'
+                : pedido.tipo_entrega.toLowerCase().includes('llevar')
+                  ? 'bg-orange-100 text-orange-700'
+                  : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {pedido.tipo_entrega}
+          </span>
+        </div>
+      </div>
+
+      {progresoCocina >= 0 && (
+        <div className="mt-4 rounded-xl border border-slate-100 bg-white p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              Progreso de cocina
+            </span>
+            <span className="text-xs font-semibold text-red-800">
+              {pedido.estado}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {pasosCocina.map((paso, indice) => (
+              <div key={paso}>
+                <div
+                  className={`h-1.5 rounded-full transition-colors duration-300 motion-reduce:transition-none ${
+                    indice <= progresoCocina ? 'bg-[#7A1010]' : 'bg-slate-200'
+                  }`}
+                />
+                <p className="mt-1.5 text-center text-[10px] font-medium text-slate-500 sm:text-xs">
+                  {paso}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {pedido.detalles?.length > 0 && (
         <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
@@ -108,7 +217,7 @@ export default function PedidoCard({
           <button
             type="button"
             onClick={() => onCambiarEstado(pedido.id, 'En Preparación')}
-            className="w-full rounded bg-yellow-500 py-2 font-bold text-white hover:bg-yellow-600"
+            className="w-full rounded-xl bg-amber-500 py-2.5 font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-amber-600 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 motion-reduce:transform-none motion-reduce:transition-none"
           >
             Preparar
           </button>
@@ -118,7 +227,7 @@ export default function PedidoCard({
           <button
             type="button"
             onClick={() => onCambiarEstado(pedido.id, 'Listo')}
-            className="w-full rounded bg-blue-500 py-2 font-bold text-white hover:bg-blue-600"
+            className="w-full rounded-xl bg-blue-600 py-2.5 font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 motion-reduce:transform-none motion-reduce:transition-none"
           >
             Marcar como listo
           </button>
@@ -133,7 +242,7 @@ export default function PedidoCard({
                 onChange={(event) =>
                   onSeleccionarMotorizado(pedido.id, event.target.value)
                 }
-                className="flex-1 rounded border border-gray-300 bg-white px-3 py-2 text-gray-800"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-800 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
                 <option value="">Selecciona un motorizado</option>
                 {motorizados.map((motorizado) => (
@@ -147,7 +256,7 @@ export default function PedidoCard({
                 type="button"
                 onClick={() => onAsignarMotorizado(pedido.id)}
                 disabled={!motorizadoSeleccionado}
-                className="rounded bg-blue-600 px-4 py-2 font-bold text-white disabled:opacity-50"
+                className="rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white shadow-sm transition duration-200 hover:bg-blue-800 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
               >
                 Asignar
               </button>
@@ -167,7 +276,7 @@ export default function PedidoCard({
             <button
               type="button"
               onClick={() => onCambiarEstado(pedido.id, 'Entregado')}
-              className="w-full rounded bg-green-600 py-2 font-bold text-white hover:bg-green-700"
+              className="w-full rounded-xl bg-emerald-600 py-2.5 font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 motion-reduce:transform-none motion-reduce:transition-none"
             >
               Marcar como entregado
             </button>
@@ -178,7 +287,7 @@ export default function PedidoCard({
         type="button"
         aria-expanded={historialAbierto}
         onClick={() => onAbrirHistorial(pedido.id)}
-        className="mt-3 w-full rounded-lg border border-gray-300 bg-white py-2 font-semibold text-gray-700 hover:bg-gray-50"
+        className="mt-3 w-full rounded-xl border border-slate-200 bg-white py-2.5 font-semibold text-slate-700 shadow-sm transition duration-200 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 motion-reduce:transition-none"
       >
         {historialAbierto ? 'Ocultar historial' : 'Ver historial del pedido'}
       </button>
@@ -228,7 +337,7 @@ export default function PedidoCard({
           <button
             type="button"
             onClick={() => onAnularPedido(pedido.id)}
-            className="mt-3 w-full rounded-lg bg-red-600 py-2 font-bold text-white hover:bg-red-700"
+            className="mt-3 w-full rounded-xl bg-red-600 py-2.5 font-bold text-white shadow-sm transition duration-200 hover:bg-red-700 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 motion-reduce:transition-none"
           >
             Anular pedido
           </button>
