@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/apiClient';
 import { socket } from '../../../lib/socket';
+import { Check } from "lucide-react";
 
 interface EstadoPedido {
   id: number;
@@ -290,9 +291,14 @@ const esperandoMotorizado =
         )}
 
         {pedido.estado === 'Entregado' && (
-          <p className="text-center text-green-700 font-bold bg-green-50 rounded-lg py-3 mb-6">
-            ✅ ¡Pedido entregado! Gracias por tu compra.
-          </p>
+          <div className="flex items-center justify-center gap-2 rounded-lg bg-green-50 px-4 py-3 text-green-700">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100">
+            <Check className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="font-semibold">
+            ¡Pedido entregado! Gracias por tu compra.
+          </span>
+        </div>
         )}
 
         {pedido.detalles?.length > 0 && (

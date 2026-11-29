@@ -9,6 +9,10 @@ interface Plato {
   nombre: string;
   descripcion?: string;
   precio: number;
+  precio_promocional?: number | null;
+  promocion_activa?: boolean;
+  fecha_inicio_promocion?: string | null;
+  fecha_fin_promocion?: string | null;
   categoria: string;
   imagen_url?: string; // <-- AÑADE ESTA LÍNEA AQUÍ
 }
@@ -21,6 +25,10 @@ export default function PanelAdministradora() {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [precio, setPrecio] = useState('');
+  const [precioPromocional, setPrecioPromocional] = useState('');
+  const [promocionActiva, setPromocionActiva] = useState(false);
+  const [fechaInicioPromocion, setFechaInicioPromocion] = useState('');
+  const [fechaFinPromocion, setFechaFinPromocion] = useState('');
   const [categoria, setCategoria] = useState('Pollería');
   const [imagenUrl, setImagenUrl] = useState('/platos/default.jpg');
   const [busquedaPlato, setBusquedaPlato] = useState('');
@@ -65,6 +73,28 @@ export default function PanelAdministradora() {
       : '/api/platos';
     const method = editando ? 'PUT' : 'POST';
 
+    const valorPromocional = precioPromocional.trim()
+      ? Number(precioPromocional)
+      : null;
+
+    if (
+      promocionActiva &&
+      (valorPromocional === null ||
+        valorPromocional <= 0 ||
+        valorPromocional >= Number(precio))
+    ) {
+      alert('El precio promocional debe ser menor que el precio regular.');
+      return;
+    }
+    if (
+      fechaInicioPromocion &&
+      fechaFinPromocion &&
+      fechaFinPromocion < fechaInicioPromocion
+    ) {
+      alert('La fecha de fin debe ser igual o posterior a la fecha de inicio.');
+      return;
+    }
+
     try {
       await apiFetch<unknown>(ruta, {
         method,
@@ -76,6 +106,10 @@ export default function PanelAdministradora() {
           descripcion,
           precio: Number(precio),
           categoria,
+          precio_promocional: valorPromocional,
+          promocion_activa: promocionActiva,
+          fecha_inicio_promocion: fechaInicioPromocion || null,
+          fecha_fin_promocion: fechaFinPromocion || null,
           imagen_url: imagenUrl
         })
       });
@@ -83,6 +117,10 @@ export default function PanelAdministradora() {
       setNombre('');
       setDescripcion('');
       setPrecio('');
+      setPrecioPromocional('');
+      setPromocionActiva(false);
+      setFechaInicioPromocion('');
+      setFechaFinPromocion('');
       setCategoria('Pollería');
       setEditando(null);
       setImagenUrl('/platos/default.jpg');
@@ -115,6 +153,14 @@ export default function PanelAdministradora() {
     setNombre(plato.nombre);
     setDescripcion(plato.descripcion || '');
     setPrecio(plato.precio.toString());
+    setPrecioPromocional(
+      plato.precio_promocional != null
+        ? String(plato.precio_promocional)
+        : ''
+    );
+    setPromocionActiva(Boolean(plato.promocion_activa));
+    setFechaInicioPromocion(plato.fecha_inicio_promocion ?? '');
+    setFechaFinPromocion(plato.fecha_fin_promocion ?? '');
     setCategoria(plato.categoria);
     setImagenUrl(plato.imagen_url || '/platos/default.jpg'); // <-- CARGAMOS LA IMAGEN
   };
@@ -171,6 +217,70 @@ export default function PanelAdministradora() {
               <input type="number" step="0.10" value={precio} onChange={(e) => setPrecio(e.target.value)} required className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100" />
             </div>
             <div>
+              <label className="mb-1 block text-sm font-bold text-gray-700">
+                Precio promocional (S/)
+              </label>
+
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={precioPromocional}
+                onChange={(e) => {
+                  const valor = e.target.value;
+                  setPrecioPromocional(valor);
+
+                  if (!valor.trim()) {
+                    setPromocionActiva(false);
+                  }
+                }}
+                className="w-full rounded border p-2 text-gray-900"
+                placeholder="Opcional"
+              />
+
+              <label className="mt-2 flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={promocionActiva}
+                  disabled={!precioPromocional.trim()}
+                  onChange={(e) => setPromocionActiva(e.target.checked)}
+                />
+                Activar promoción
+              </label>
+
+              <p className="mt-1 text-xs text-gray-500">
+                El precio promocional debe ser menor al precio regular.
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-bold text-gray-700">
+                  Inicio de promoción
+                </label>
+                <input
+                  type="date"
+                  value={fechaInicioPromocion}
+                  onChange={(e) => setFechaInicioPromocion(e.target.value)}
+                  disabled={!promocionActiva}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-bold text-gray-700">
+                  Fin de promoción
+                </label>
+                <input
+                  type="date"
+                  min={fechaInicioPromocion || undefined}
+                  value={fechaFinPromocion}
+                  onChange={(e) => setFechaFinPromocion(e.target.value)}
+                  disabled={!promocionActiva}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100"
+                />
+              </div>
+            </div>
+            </div>
+            <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">Categoría</label>
               <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:ring-4 focus:ring-red-100">
                 <option value="Pollería">Pollería</option>
@@ -199,6 +309,8 @@ export default function PanelAdministradora() {
                               setNombre('');
                               setDescripcion('');
                               setPrecio('');
+                              setFechaInicioPromocion('');
+                              setFechaFinPromocion('');
                               setCategoria('Pollería');
                               setImagenUrl('/platos/default.jpg');
                             }} 

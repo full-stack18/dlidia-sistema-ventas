@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { MapPin, Phone } from "lucide-react";
 
 export default function Ubicacion() {
   return (
@@ -17,7 +18,8 @@ export default function Ubicacion() {
           <Link href="/" className="hover:text-[#DCA11D] transition-colors">Menú</Link>
           <a href="#" className="hover:text-[#DCA11D] transition-colors">Promociones</a>
           <a href="/ubicacion" className="flex items-center gap-1 text-[#DCA11D]">
-            📍 Cómo llegar
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+            <span>Cómo llegar</span>
           </a>
         </div>
       </nav>
@@ -39,7 +41,8 @@ export default function Ubicacion() {
           {/* Columna Izquierda: Tarjeta de Información */}
           <div className="p-8 lg:p-10 flex flex-col justify-center bg-white z-10 border-r border-gray-100">
             <h2 className="text-2xl font-extrabold text-[#1a1210] mb-6 flex items-center gap-2">
-              <span className="text-[#7A1010]">📍</span> Nuestra Ubicación
+              <MapPin className="h-6 w-6 shrink-0 text-[#7A1010]" aria-hidden="true" />
+              <span>Nuestra Ubicación</span>
             </h2>
             
             <div className="space-y-6">
@@ -53,17 +56,18 @@ export default function Ubicacion() {
 
               <div>
                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Horario de Atención</h3>
-                <ul className="text-[#1a1210] font-medium space-y-1">
-                  <li className="flex justify-between border-b border-gray-50 pb-1">
-                    <span>Lunes a viernes:</span>
-                    <span className="font-bold text-[#7A1010]">
-                      5:30 p. m. - 10:30 p. m.
+                <ul className="space-y-2 text-sm sm:text-base">
+                  <li className="flex flex-col xl:flex-row xl:items-baseline xl:justify-between gap-1 xl:gap-3 border-b border-gray-100 pb-2">
+                    <span className="text-[#1a1210]">Lunes a viernes:</span>
+                    <span className="font-semibold text-[#7A1010] whitespace-nowrap">
+                      5:30 p. m. – 10:30 p. m.
                     </span>
                   </li>
-                  <li className="flex justify-between border-b border-gray-50 pb-1">
-                    <span>Sábado y domingo:</span>
-                    <span className="font-bold text-[#7A1010]">
-                      12:00 p. m. - 10:30 p. m.
+
+                  <li className="flex flex-col xl:flex-row xl:items-baseline xl:justify-between gap-1 xl:gap-3 border-b border-gray-100 pb-2">
+                    <span className="text-[#1a1210]">Sábado y domingo:</span>
+                    <span className="font-semibold text-[#7A1010] whitespace-nowrap">
+                      12:00 p. m. – 10:30 p. m.
                     </span>
                   </li>
                 </ul>
@@ -71,8 +75,12 @@ export default function Ubicacion() {
 
               <div>
                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Contacto Directo</h3>
-                <a href="tel:+51915037269" className="text-[#1a1210] font-extrabold text-xl">
-                  +51 915 037 269
+                <a
+                  href="tel:+51915037269"
+                  className="inline-flex items-center gap-2 text-[#1a1210] font-extrabold text-xl hover:text-[#7A1010] transition-colors"
+                >
+                  <Phone className="h-5 w-5 text-[#7A1010]" aria-hidden="true" />
+                  <span>+51 915 037 269</span>
                 </a>
               </div>
             </div>
@@ -83,7 +91,8 @@ export default function Ubicacion() {
               rel="noopener noreferrer"
               className="mt-10 w-full bg-[#DCA11D] text-[#1a1210] font-extrabold py-4 rounded-xl hover:bg-yellow-500 transition-colors shadow-md text-center flex justify-center items-center gap-2"
             >
-               Cómo llegar
+               <MapPin className="h-5 w-5" aria-hidden="true" />
+              <span>Cómo llegar</span>
             </a>
           </div>
 

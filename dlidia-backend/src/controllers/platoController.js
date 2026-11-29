@@ -17,14 +17,28 @@ export const obtenerPlatos = async (req, res, next) => {
 
 export const crear = async (req, res, next) => {
     try {
-        const { nombre, descripcion, precio, categoria, imagen_url } = req.body;
+        const {
+            nombre,
+            descripcion,
+            precio,
+            categoria,
+            imagen_url,
+            precio_promocional,
+            promocion_activa,
+            fecha_inicio_promocion,
+            fecha_fin_promocion
+        } = req.body;
 
         const nuevoPlato = await platoRepository.crearPlato(
             nombre,
             descripcion,
             precio,
             categoria,
-            imagen_url
+            imagen_url,
+            precio_promocional,
+            promocion_activa,
+            fecha_inicio_promocion,
+            fecha_fin_promocion
         );
 
         return res.status(201).json(nuevoPlato);
@@ -36,7 +50,17 @@ export const crear = async (req, res, next) => {
 export const actualizar = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const { nombre, descripcion, precio, categoria, imagen_url } = req.body;
+        const {
+            nombre,
+            descripcion,
+            precio,
+            categoria,
+            imagen_url,
+            precio_promocional,
+            promocion_activa,
+            fecha_inicio_promocion,
+            fecha_fin_promocion
+        } = req.body;
 
         const platoEditado = await platoRepository.actualizarPlato(
             id,
@@ -44,7 +68,11 @@ export const actualizar = async (req, res, next) => {
             descripcion,
             precio,
             categoria,
-            imagen_url
+            imagen_url,
+            precio_promocional,
+            promocion_activa,
+            fecha_inicio_promocion,
+            fecha_fin_promocion
         );
 
         if (!platoEditado) {

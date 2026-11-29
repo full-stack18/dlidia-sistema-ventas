@@ -99,7 +99,30 @@ export const guardarPedidoConDetalles = async ({
 
         const ids = items.map((item) => item.platoId);
         const platosResult = await client.query(`
-            SELECT id, nombre, precio, disponible
+            SELECT
+                id,
+                nombre,
+                precio,
+                precio_promocional,
+                promocion_activa,
+                CASE
+                    WHEN promocion_activa = TRUE
+                        AND precio_promocional IS NOT NULL
+                        AND precio_promocional < precio
+                        AND (
+                            fecha_inicio_promocion IS NULL
+                            OR fecha_inicio_promocion <=
+                                (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date
+                        )
+                        AND (
+                            fecha_fin_promocion IS NULL
+                            OR fecha_fin_promocion >=
+                                (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date
+                        )
+                    THEN precio_promocional
+                    ELSE precio
+                END AS precio_unitario,
+                disponible
             FROM platos
             WHERE id = ANY($1::int[])
             FOR SHARE;
@@ -117,7 +140,7 @@ export const guardarPedidoConDetalles = async ({
                 throw error;
             }
 
-            const precioUnitario = Number(plato.precio);
+            const precioUnitario = Number(plato.precio_unitario);
 
             if (!Number.isFinite(precioUnitario) || precioUnitario < 0) {
                 const error = new Error(

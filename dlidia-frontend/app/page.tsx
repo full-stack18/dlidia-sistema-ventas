@@ -2,19 +2,64 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/apiClient';
+import {
+  ChefHat,
+  Clock,
+  Coffee,
+  Flame,
+  Leaf,
+  MapPin,
+  Menu as MenuIcon,
+  Package,
+  ShoppingCart,
+  Soup,
+  Utensils,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
+
+import {
+  BowlFoodIcon,
+  ChefHatIcon,
+  CoffeeIcon,
+  FireIcon,
+  ForkKnifeIcon,
+  BowlSteamIcon
+} from '@phosphor-icons/react';
+
+import { Toaster, toast } from 'sonner';
 
 interface Plato {
   id: number;
   nombre: string;
   descripcion: string;
   precio: number;
+  precio_promocional?: number | string | null;
+  promocion_activa?: boolean;
   categoria: string;
   imagen_url?: string;
+  promocion_vigente?: boolean;
 }
 
 interface ItemCarrito extends Plato {
   cantidad: number;
   observaciones: string;
+}
+
+function obtenerPrecioFinal(plato: Plato): number {
+  const precioRegular = Number(plato.precio);
+  const precioPromocional = Number(plato.precio_promocional);
+
+  if (
+    plato.promocion_vigente &&
+    Number.isFinite(precioPromocional) &&
+    precioPromocional > 0 &&
+    precioPromocional < precioRegular
+  ) {
+    return precioPromocional;
+  }
+
+  return precioRegular;
 }
 
 export default function PortalCliente() {
@@ -26,6 +71,7 @@ export default function PortalCliente() {
   const [busquedaPlato, setBusquedaPlato] = useState('');
   const [ordenCatalogo, setOrdenCatalogo] = useState('original');
   const [errorFormulario, setErrorFormulario] = useState('');
+  const [soloPromociones, setSoloPromociones] = useState(false);
 
   const [tipoEntrega, setTipoEntrega] = useState('Delivery');
   const [nombreCliente, setNombreCliente] = useState('');
@@ -54,6 +100,16 @@ export default function PortalCliente() {
       }
       return [...prev, { ...plato, cantidad: 1, observaciones: '' }];
     });
+    toast.success(`${plato.nombre} agregado al pedido`, {
+      description: `S/ ${obtenerPrecioFinal(plato).toFixed(2)}`,
+      action: {
+        label: 'Ver pedido',
+        onClick: () =>
+          document
+            .getElementById('pedido')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      },
+    });
   };
 
   const quitarDelCarrito = (id: number) => {
@@ -71,7 +127,10 @@ export default function PortalCliente() {
     );
   };
 
-  const total = carrito.reduce((sum, item) => sum + (Number(item.precio) * item.cantidad), 0);
+  const total = carrito.reduce(
+    (sum, item) => sum + obtenerPrecioFinal(item) * item.cantidad,
+    0
+  );
   const cantidadEnCarrito = carrito.reduce(
     (sum, item) => sum + item.cantidad,
     0
@@ -97,6 +156,14 @@ export default function PortalCliente() {
       setErrorFormulario('Para delivery, completa tu celular y dirección.');
       return;
     }
+    if (
+      tipoEntrega === 'Delivery' &&
+      !/^9\d{8}$/.test(telefonoCliente.trim())
+    ) {
+      setErrorFormulario('Ingresa un celular válido de 9 dígitos.');
+      return;
+    }
+    
 
     setEnviando(true);
 
@@ -135,6 +202,41 @@ export default function PortalCliente() {
   };
 
   const categoriasUnicas = ['Todos', ...Array.from(new Set(menu.map(p => p.categoria)))];
+  const categoriaCombos = categoriasUnicas.find((categoria) =>
+    categoria.toLowerCase().includes('combo')
+  );
+
+  const platoDestacado = menu.find(
+    (plato) =>
+      plato.categoria.toLowerCase().includes('combo') && plato.imagen_url
+  );
+
+  const irACombos = () => {
+    if (!categoriaCombos) return;
+
+    setCategoriaActiva(categoriaCombos);
+    document
+      .getElementById('catalogo')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const irAPromociones = () => {
+    setSoloPromociones(true);
+    setCategoriaActiva('Todos');
+    setBusquedaPlato('');
+    setMenuMovilAbierto(false);
+
+    document
+      .getElementById('catalogo')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const totalPromocionesActivas = menu.filter(
+    (plato) =>
+      Boolean(plato.promocion_vigente) &&
+      obtenerPrecioFinal(plato) < Number(plato.precio)
+  ).length;
+
   const menuFiltrado = menu
   .filter((plato) => {
     const coincideCategoria =
@@ -147,7 +249,15 @@ export default function PortalCliente() {
       busquedaPlato.trim().toLowerCase()
     );
 
-    return coincideCategoria && coincideBusqueda;
+    const tienePromocion =
+      Boolean(plato.promocion_vigente) &&
+      obtenerPrecioFinal(plato) < Number(plato.precio);
+
+    return (
+      coincideCategoria &&
+      coincideBusqueda &&
+      (!soloPromociones || tienePromocion)
+    );
   })
   .sort((a, b) => {
     switch (ordenCatalogo) {
@@ -158,25 +268,34 @@ export default function PortalCliente() {
       case 'precio-mayor':
         return Number(b.precio) - Number(a.precio);
       default:
-        return 0;
+      return (
+        Number(Boolean(b.promocion_vigente)) -
+        Number(Boolean(a.promocion_vigente))
+      );
     }
   });
 
-  const iconoCategoria = (categoria: string) => {
-    const nombre = categoria.toLowerCase();
-
-    if (nombre === 'todos') return '🍽️';
-    if (nombre.includes('bebida')) return '🥤';
-    if (nombre.includes('chifa')) return '🍚';
-    if (nombre.includes('combo')) return '🍱';
-    if (nombre.includes('parrilla')) return '🥩';
-    if (nombre.includes('poll')) return '🍗';
-
-    return '🍴';
+ const iconoCategoria = (categoria: string) => {
+  const nombre = categoria.toLowerCase();
+  const props = {
+    size: 27,
+    weight: 'duotone' as const,
+    'aria-hidden': true as const,
   };
+
+  if (nombre === 'todos') return <ForkKnifeIcon {...props} />;
+  if (nombre.includes('bebida')) return <CoffeeIcon {...props} />;
+  if (nombre.includes('chifa')) return <BowlFoodIcon {...props} />;
+  if (nombre.includes('combo')) return <span className="text-[25px]" aria-hidden="true">🍱</span>;
+  if (nombre.includes('parrilla')) return <FireIcon {...props} />;
+  if (nombre.includes('poll')) return <ChefHatIcon {...props} />;
+
+  return <ForkKnifeIcon {...props} />;
+};
 
   return (
     <div className="min-h-screen bg-[#f8f5f2] pb-28 font-sans antialiased text-[#1a1210] lg:pb-12">
+      <Toaster position="top-right" richColors />
       <nav className="relative border-b-4 border-[#7A1010] bg-[#1a1210] p-4 text-[#f8f5f2] shadow-lg">
         <div className="flex items-center justify-between gap-4">
           <a href="/" className="flex items-center gap-3">
@@ -197,14 +316,19 @@ export default function PortalCliente() {
             <a href="#catalogo" className="transition-colors hover:text-[#DCA11D]">
               Menú
             </a>
-            <a href="#" className="transition-colors hover:text-[#DCA11D]">
+            <button
+              type="button"
+              onClick={irAPromociones}
+              className="transition-colors hover:text-[#DCA11D]"
+            >
               Promociones
-            </a>
+            </button>
             <a
               href="/ubicacion"
               className="flex items-center gap-1 text-[#DCA11D] transition-colors hover:text-white"
             >
-              📍 Cómo llegar
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              <span>Cómo llegar</span>
             </a>
           </div>
 
@@ -213,9 +337,19 @@ export default function PortalCliente() {
             aria-expanded={menuMovilAbierto}
             aria-label={menuMovilAbierto ? 'Cerrar menú' : 'Abrir menú'}
             onClick={() => setMenuMovilAbierto(!menuMovilAbierto)}
-            className="rounded-lg border border-[#DCA11D]/50 px-4 py-2 font-bold transition-colors hover:bg-white/10 lg:hidden"
+            className="rounded-lg border border-[#DCA11D]/50 px-4 py-2 font-bold transition-colors hover:bg-white/10 lg:hidden inline-flex items-center gap-2" 
           >
-            {menuMovilAbierto ? 'Cerrar ✕' : 'Menú ☰'}
+            {menuMovilAbierto ? (
+              <>
+                <X className="h-4 w-4" aria-hidden="true" />
+                <span>Cerrar</span>
+              </>
+            ) : (
+              <>
+                <MenuIcon className="h-4 w-4" aria-hidden="true" />
+                <span>Menú</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -236,8 +370,11 @@ export default function PortalCliente() {
               Menú
             </a>
             <a
-              href="#"
-              onClick={() => setMenuMovilAbierto(false)}
+              href="#catalogo"
+              onClick={(event) => {
+                event.preventDefault();
+                irAPromociones();
+              }}
               className="rounded-lg px-3 py-2 font-semibold transition-colors hover:bg-white/10 hover:text-[#DCA11D]"
             >
               Promociones
@@ -253,16 +390,84 @@ export default function PortalCliente() {
         )}
       </nav>
 
-      <div className="bg-linear-to-r from-[#5a0c0c] to-[#7A1010] text-white pt-10 pb-16 px-8 text-center sm:text-left sm:px-16 flex flex-col sm:flex-row items-center justify-between shadow-inner">
-        <div className="max-w-3xl">
-          <h1 className="mb-4 text-4xl font-extrabold leading-[1.08] tracking-tight drop-shadow-md sm:text-5xl lg:text-6xl">
-            El mejor sabor <br/> de <span className="text-[#DCA11D]">Quilmaná</span> - Cañete
-          </h1>
-          <p className="mb-6 max-w-xl text-base font-medium leading-relaxed text-white/85 sm:text-lg">
-            Chifa, Pollos a la brasa y más, directo a tu mesa.
-          </p>
+      <section
+        id="inicio"
+        className="bg-linear-to-r from-[#5a0c0c] to-[#7A1010] px-6 py-10 text-white shadow-inner sm:px-10 lg:px-16 lg:py-14"
+      >
+        <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2">
+          <div>
+            <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-[#DCA11D]">
+              D&apos; Lidia · Quilmaná
+            </p>
+
+            <h1 className="mb-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+              El mejor sabor de{' '}
+              <span className="text-[#DCA11D]">Quilmaná</span> - Cañete
+            </h1>
+
+            <p className="mb-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+              Chifa, pollos a la brasa y más, directo a tu mesa.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="#catalogo"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#DCA11D] px-6 py-3 font-extrabold text-[#1a1210] shadow-lg transition hover:-translate-y-0.5 hover:bg-yellow-500 focus:outline-none focus:ring-4 focus:ring-white/30"
+              >
+                Pedir ahora
+              </a>
+            </div>
+
+            <p className="mt-5 text-sm text-white/75">
+              Delivery · Recojo en tienda · Consumo en salón
+            </p>
+          </div>
+
+          {platoDestacado && (
+            <article className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/20 bg-white shadow-2xl">
+              <img
+                src={platoDestacado.imagen_url}
+                alt={platoDestacado.nombre}
+                className="h-56 w-full object-cover sm:h-72"
+              />
+
+              <div className="p-5">
+                <div className="mb-4 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="mb-1 text-xs font-bold uppercase tracking-wider text-[#7A1010]">
+                      Un combo para disfrutar
+                    </p>
+                    <h2 className="text-xl font-extrabold text-[#1a1210]">
+                      {platoDestacado.nombre}
+                    </h2>
+                  </div>
+
+                  <div className="shrink-0 text-right">
+                    {platoDestacado.promocion_vigente &&
+                      obtenerPrecioFinal(platoDestacado) < Number(platoDestacado.precio) && (
+                        <p className="text-sm font-semibold text-gray-500 line-through">
+                          S/ {Number(platoDestacado.precio).toFixed(2)}
+                        </p>
+                      )}
+
+                    <p className="text-xl font-extrabold text-[#7A1010]">
+                      S/ {obtenerPrecioFinal(platoDestacado).toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => agregarAlCarrito(platoDestacado)}
+                  className="w-full rounded-xl bg-[#DCA11D] px-5 py-3 font-extrabold text-[#1a1210] shadow transition hover:bg-yellow-500 active:scale-[0.98]"
+                >
+                  + Añadir al pedido
+                </button>
+              </div>
+            </article>
+          )}
         </div>
-      </div>
+      </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 mb-8">
         <div className="flex gap-4 overflow-x-auto py-2 hide-scroll-bar">
@@ -273,7 +478,15 @@ export default function PortalCliente() {
               className={`shrink-0 px-6 py-3 rounded-xl font-bold shadow-md transition-all flex flex-col items-center gap-2 min-w-24
                 ${categoriaActiva === cat ? 'bg-[#7A1010] text-white scale-105 border-b-4 border-[#DCA11D]' : 'bg-white text-gray-800 hover:bg-gray-50 border-b-4 border-transparent'}`}
             >
-              <span className="text-2xl">{iconoCategoria(cat)}</span>
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                  categoriaActiva === cat
+                    ? 'bg-white/10 text-[#DCA11D]'
+                    : 'bg-[#DCA11D]/15 text-[#7A1010]'
+                }`}
+              >
+                {iconoCategoria(cat)}
+              </span>
               <span className="text-sm tracking-wide">{cat}</span>
             </button>
           ))}
@@ -283,9 +496,25 @@ export default function PortalCliente() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-8">
 
         <div id="catalogo" className="flex-1 scroll-mt-6">
-          <h2 className="mb-6 flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#1a1210] sm:text-3xl">
-            <span className="text-[#DCA11D]">🔖</span> Nuestro Catálogo
-          </h2>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-[#1a1210] sm:text-3xl">
+              <UtensilsCrossed
+                className="h-6 w-6 text-[#DCA11D]"
+                aria-hidden="true"
+              />
+              {soloPromociones ? 'Promociones activas' : 'Nuestro Catálogo'}
+            </h2>
+
+            {soloPromociones && (
+              <button
+                type="button"
+                onClick={() => setSoloPromociones(false)}
+                className="rounded-xl border border-[#7A1010] px-4 py-2 text-sm font-bold text-[#7A1010] transition hover:bg-[#7A1010] hover:text-white"
+              >
+                Ver toda la carta
+              </button>
+            )}
+          </div>
 
           <div className="mb-5">
             <label
@@ -325,9 +554,22 @@ export default function PortalCliente() {
           </div>
 
           <p className="mb-4 text-sm text-gray-500" aria-live="polite">
-            Mostrando{' '}
-            <span className="font-bold text-[#1a1210]">{menuFiltrado.length}</span> de{' '}
-            <span className="font-bold text-[#1a1210]">{menu.length}</span> platos
+            {soloPromociones ? (
+              <>
+                Mostrando{' '}
+                <span className="font-bold text-[#1a1210]">{menuFiltrado.length}</span> de{' '}
+                <span className="font-bold text-[#1a1210]">{totalPromocionesActivas}</span>{' '}
+                {totalPromocionesActivas === 1
+                  ? 'promoción activa'
+                  : 'promociones activas'}
+              </>
+            ) : (
+              <>
+                Mostrando{' '}
+                <span className="font-bold text-[#1a1210]">{menuFiltrado.length}</span> de{' '}
+                <span className="font-bold text-[#1a1210]">{menu.length}</span> platos
+              </>
+            )}
           </p>
 
           {menu.length === 0 ? (
@@ -335,21 +577,31 @@ export default function PortalCliente() {
           ) : menuFiltrado.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-300 bg-white py-10 text-center">
               <p className="mb-4 text-gray-500">
-                No encontramos platos con esa búsqueda o categoría.
+                {soloPromociones && totalPromocionesActivas === 0
+                  ? 'Aún no hay promociones activas. Revisa pronto nuestras ofertas.'
+                  : soloPromociones
+                    ? 'No encontramos promociones que coincidan con tu búsqueda.'
+                    : 'No encontramos platos con esa búsqueda o categoría.'}
               </p>
+
               <button
                 type="button"
                 onClick={() => {
                   setBusquedaPlato('');
                   setCategoriaActiva('Todos');
+                  setSoloPromociones(false);
                 }}
                 className="rounded-xl bg-[#7A1010] px-5 py-2.5 font-bold text-white transition-colors hover:bg-[#5a0c0c]"
               >
-                Limpiar búsqueda y categoría
+                Ver toda la carta
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div
+              className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${
+                soloPromociones ? 'xl:grid-cols-2' : 'xl:grid-cols-3'
+              }`}
+            >
               {menuFiltrado.map((plato, index) => (
                 <div
                   key={plato.id}
@@ -369,10 +621,36 @@ export default function PortalCliente() {
                       <p className="mb-3 line-clamp-2 min-h-10 text-sm leading-relaxed text-gray-600">{plato.descripcion || 'Delicioso plato preparado al instante.'}</p>
                     </div>
                     <div className="flex items-center justify-between mt-auto">
-                      <p className="font-extrabold text-[#7A1010] text-xl">S/ {Number(plato.precio).toFixed(2)}</p>
+                      <div>
+                        {plato.promocion_vigente &&
+                          obtenerPrecioFinal(plato) < Number(plato.precio) && (
+                            <>
+                              <span className="mb-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-[#7A1010]">
+                                OFERTA ·{' '}
+                                {Math.round(
+                                  ((Number(plato.precio) - obtenerPrecioFinal(plato)) /
+                                    Number(plato.precio)) *
+                                    100
+                                )}
+                              %
+                              </span>
+
+                              <p className="mb-1 text-xs font-semibold text-green-700">
+                                Ahorras S/ {(Number(plato.precio) - obtenerPrecioFinal(plato)).toFixed(2)}
+                              </p>
+                              <p className="text-sm font-semibold text-gray-500 line-through">
+                                S/ {Number(plato.precio).toFixed(2)}
+                              </p>
+                            </>
+                          )}
+
+                        <p className="text-xl font-extrabold text-[#7A1010]">
+                          S/ {obtenerPrecioFinal(plato).toFixed(2)}
+                        </p>
+                      </div>
                       <button
                         onClick={() => agregarAlCarrito(plato)}
-                        className="flex items-center gap-2 rounded-xl bg-[#DCA11D] px-4 py-2 font-extrabold text-[#1a1210] shadow transition-all duration-200 hover:-translate-y-0.5 hover:bg-yellow-500 hover:shadow-md active:scale-95"
+                        className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#DCA11D] px-3 py-2.5 text-sm font-extrabold text-[#1a1210] shadow transition-all duration-200 hover:-translate-y-0.5 hover:bg-yellow-500 hover:shadow-md active:scale-95"
                       >
                         + Añadir
                       </button>
@@ -387,13 +665,13 @@ export default function PortalCliente() {
         <div id="pedido" className="w-full shrink-0 scroll-mt-6 lg:w-96">
           <div className="rounded-2xl border-t-8 border-[#7A1010] bg-white p-6 shadow-xl lg:sticky lg:top-6">
             <h2 className="text-xl font-bold text-[#1a1210] mb-4 flex items-center gap-2 border-b border-gray-200 pb-3">
-              <span>🛒</span> Tu Pedido
+              <span><ShoppingCart className="h-5 w-5 text-[#7A1010]" aria-hidden="true" /></span> Tu Pedido
             </h2>
 
             <div className="mb-4 min-h-40 pr-2 lg:max-h-72 lg:overflow-y-auto">
               {carrito.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-gray-400 py-8">
-                  <span className="text-4xl mb-2">🍽️</span>
+                  <span className="text-4xl mb-2"><Utensils className="mb-2 h-8 w-8 text-gray-300" aria-hidden="true" /></span>
                   <p className="text-sm font-medium">Aún no has seleccionado platos.</p>
                 </div>
               ) : (
@@ -410,7 +688,7 @@ export default function PortalCliente() {
 
                         <div className="mt-2 flex items-center justify-between gap-3">
                           <p className="text-sm font-extrabold text-[#7A1010]">
-                            S/ {(Number(item.precio) * item.cantidad).toFixed(2)}
+                            S/ {(obtenerPrecioFinal(item) * item.cantidad).toFixed(2)}
                           </p>
 
                           <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-1">
@@ -506,10 +784,13 @@ export default function PortalCliente() {
                   <div className="col-span-2 sm:col-span-1">
                     <label className="block text-xs font-bold text-[#1a1210] mb-1 uppercase tracking-wide">Celular</label>
                     <input
-                      type="text"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      maxLength={9}
                       value={telefonoCliente}
                       onChange={(e) => {
-                        setTelefonoCliente(e.target.value);
+                        setTelefonoCliente(e.target.value.replace(/\D/g, '').slice(0, 9));
                         setErrorFormulario('');
                       }}
                       placeholder="987654321"
@@ -607,9 +888,20 @@ export default function PortalCliente() {
 
       <div className="max-w-7xl mx-auto px-4 mt-16 pb-24 lg:pb-8 border-t border-gray-300 pt-8 flex flex-col md:flex-row justify-between items-center text-gray-700 font-bold text-sm gap-4">
         <div className="flex gap-6">
-          <span className="flex items-center gap-2">🥬 Ingredientes Frescos</span>
-          <span className="flex items-center gap-2">🔥 Sabor Inigualable</span>
-          <span className="flex items-center gap-2">⏱️ Delivery Rápido</span>
+          <span className="flex items-center gap-2">
+            <Leaf className="h-4 w-4 text-[#7A1010]" aria-hidden="true" />
+            Ingredientes Frescos
+          </span>
+
+          <span className="flex items-center gap-2">
+            <Flame className="h-4 w-4 text-[#DCA11D]" aria-hidden="true" />
+            Sabor Inigualable
+          </span>
+
+          <span className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-[#7A1010]" aria-hidden="true" />
+            Delivery Rápido
+          </span>
         </div>
         <p>© 2026 D'Lidia Chifa - Pollería | Quilmaná, Cañete</p>
       </div>
