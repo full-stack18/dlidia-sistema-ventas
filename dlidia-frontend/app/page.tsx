@@ -1,18 +1,16 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/apiClient';
+import Link from "next/link";
 import {
-  ChefHat,
   Clock,
-  Coffee,
   Flame,
   Leaf,
   MapPin,
   Menu as MenuIcon,
-  Package,
   ShoppingCart,
-  Soup,
   Utensils,
   UtensilsCrossed,
   X,
@@ -23,8 +21,7 @@ import {
   ChefHatIcon,
   CoffeeIcon,
   FireIcon,
-  ForkKnifeIcon,
-  BowlSteamIcon
+  ForkKnifeIcon
 } from '@phosphor-icons/react';
 
 import { Toaster, toast } from 'sonner';
@@ -65,6 +62,7 @@ function obtenerPrecioFinal(plato: Plato): number {
 export default function PortalCliente() {
   const router = useRouter();
   const [menu, setMenu] = useState<Plato[]>([]);
+  const [montado, setMontado] = useState(false);
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [categoriaActiva, setCategoriaActiva] = useState('Todos');
@@ -79,6 +77,10 @@ export default function PortalCliente() {
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [consentimientoDatos, setConsentimientoDatos] = useState(false);
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+
+  useEffect(() => {
+    setMontado(true);
+  }, []);
 
   useEffect(() => {
     const cargarCarta = async () => {
@@ -295,10 +297,14 @@ export default function PortalCliente() {
 
   return (
     <div className="min-h-screen bg-[#f8f5f2] pb-28 font-sans antialiased text-[#1a1210] lg:pb-12">
-      <Toaster position="top-right" richColors />
+      {montado &&
+        createPortal(
+          <Toaster position="top-right" offset={16} richColors />,
+          document.body
+        )}
       <nav className="relative border-b-4 border-[#7A1010] bg-[#1a1210] p-4 text-[#f8f5f2] shadow-lg">
         <div className="flex items-center justify-between gap-4">
-          <a href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <img
               src="/logo.jpg"
               alt="Logo D' Lidia"
@@ -307,7 +313,7 @@ export default function PortalCliente() {
             <span className="whitespace-nowrap text-xl font-extrabold tracking-wide sm:text-2xl">
               D&apos; <span className="text-[#DCA11D]">LIDIA</span>
             </span>
-          </a>
+          </Link>
 
           <div className="hidden items-center gap-6 text-sm font-semibold lg:flex">
             <a href="/" className="transition-colors hover:text-[#DCA11D]">
@@ -323,13 +329,13 @@ export default function PortalCliente() {
             >
               Promociones
             </button>
-            <a
+            <Link
               href="/ubicacion"
               className="flex items-center gap-1 text-[#DCA11D] transition-colors hover:text-white"
             >
               <MapPin className="h-4 w-4" aria-hidden="true" />
               <span>Cómo llegar</span>
-            </a>
+            </Link>
           </div>
 
           <button
@@ -355,13 +361,13 @@ export default function PortalCliente() {
 
         {menuMovilAbierto && (
           <div className="mt-4 grid gap-1 border-t border-white/15 pt-3 lg:hidden">
-            <a
+            <Link
               href="/"
               onClick={() => setMenuMovilAbierto(false)}
               className="rounded-lg px-3 py-2 font-semibold transition-colors hover:bg-white/10 hover:text-[#DCA11D]"
             >
               Inicio
-            </a>
+            </Link>
             <a
               href="#catalogo"
               onClick={() => setMenuMovilAbierto(false)}
@@ -397,7 +403,7 @@ export default function PortalCliente() {
         <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2">
           <div>
             <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-[#DCA11D]">
-              D&apos; Lidia · Quilmaná
+              Sabor para compartir
             </p>
 
             <h1 className="mb-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
@@ -469,17 +475,21 @@ export default function PortalCliente() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 mb-8">
-        <div className="flex gap-4 overflow-x-auto py-2 hide-scroll-bar">
+      <div className="mx-auto mb-8 -mt-8 w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div
+          aria-label="Categorías del menú"
+          className="hide-scroll-bar flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain py-2 lg:justify-start lg:gap-4 lg:overflow-visible"
+        >
           {categoriasUnicas.map(cat => (
             <button
               key={cat}
+              aria-pressed={categoriaActiva === cat}
               onClick={() => setCategoriaActiva(cat)}
-              className={`shrink-0 px-6 py-3 rounded-xl font-bold shadow-md transition-all flex flex-col items-center gap-2 min-w-24
-                ${categoriaActiva === cat ? 'bg-[#7A1010] text-white scale-105 border-b-4 border-[#DCA11D]' : 'bg-white text-gray-800 hover:bg-gray-50 border-b-4 border-transparent'}`}
+              className={`flex min-h-12 shrink-0 snap-start items-center gap-2 rounded-xl border-b-4 px-4 py-2.5 font-bold shadow-md transition-all sm:px-5 lg:min-w-24 lg:flex-col lg:gap-2 lg:px-6 lg:py-3
+                ${categoriaActiva === cat ? 'border-[#DCA11D] bg-[#7A1010] text-white' : 'border-transparent bg-white text-gray-800 hover:bg-gray-50'}`}
             >
               <span
-                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                className={`flex h-8 w-8 items-center justify-center rounded-lg lg:h-10 lg:w-10 lg:rounded-xl ${
                   categoriaActiva === cat
                     ? 'bg-white/10 text-[#DCA11D]'
                     : 'bg-[#DCA11D]/15 text-[#7A1010]'
@@ -487,7 +497,7 @@ export default function PortalCliente() {
               >
                 {iconoCategoria(cat)}
               </span>
-              <span className="text-sm tracking-wide">{cat}</span>
+              <span className="whitespace-nowrap text-sm tracking-wide">{cat}</span>
             </button>
           ))}
         </div>
@@ -858,8 +868,8 @@ export default function PortalCliente() {
         </div>
       </div>
 
-      {carrito.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#DCA11D]/40 bg-[#1a1210] p-3 text-[#f8f5f2] shadow-2xl lg:hidden">
+      {montado && carrito.length > 0 && createPortal(
+        <div className="fixed inset-x-0 bottom-0 z-[9999] border-t border-[#DCA11D]/40 bg-[#1a1210] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[#f8f5f2] shadow-2xl lg:hidden">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-white/70">
@@ -883,7 +893,8 @@ export default function PortalCliente() {
               Ver mi pedido
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <div className="max-w-7xl mx-auto px-4 mt-16 pb-24 lg:pb-8 border-t border-gray-300 pt-8 flex flex-col md:flex-row justify-between items-center text-gray-700 font-bold text-sm gap-4">

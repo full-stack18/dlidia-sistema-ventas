@@ -106,10 +106,14 @@ export default function PanelAdministradora() {
           descripcion,
           precio: Number(precio),
           categoria,
-          precio_promocional: valorPromocional,
+          precio_promocional: promocionActiva ? valorPromocional : null,
           promocion_activa: promocionActiva,
-          fecha_inicio_promocion: fechaInicioPromocion || null,
-          fecha_fin_promocion: fechaFinPromocion || null,
+          fecha_inicio_promocion: promocionActiva
+            ? fechaInicioPromocion || null
+            : null,
+          fecha_fin_promocion: promocionActiva
+            ? fechaFinPromocion || null
+            : null,
           imagen_url: imagenUrl
         })
       });

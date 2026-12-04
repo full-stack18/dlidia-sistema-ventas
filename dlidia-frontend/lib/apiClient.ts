@@ -29,13 +29,26 @@ export async function apiFetch<T>(
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const mensaje =
-      typeof data?.error === 'string'
-        ? data.error
-        : `La solicitud falló (HTTP ${response.status})`;
+  const detalles = Array.isArray(data?.detalles)
+    ? data.detalles
+        .map((detalle: { campo?: string; mensaje?: string }) =>
+          `${detalle.campo ?? 'Dato'}: ${detalle.mensaje ?? 'valor inválido'}`
+        )
+        .join('\n')
+    : '';
 
-    throw new Error(mensaje);
-  }
+  const mensaje = [
+    typeof data?.error === 'string'
+      ? data.error
+      : `La solicitud falló (HTTP ${response.status})`,
+    detalles,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
-  return data as T;
+  throw new Error(mensaje);
+}
+
+return data as T;
+
 }

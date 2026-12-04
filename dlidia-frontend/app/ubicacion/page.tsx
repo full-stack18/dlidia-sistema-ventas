@@ -15,8 +15,12 @@ export default function Ubicacion() {
         </Link>
         <div className="hidden md:flex gap-6 font-semibold text-sm">
           <Link href="/" className="hover:text-[#DCA11D] transition-colors">Inicio</Link>
-          <Link href="/" className="hover:text-[#DCA11D] transition-colors">Menú</Link>
-          <a href="#" className="hover:text-[#DCA11D] transition-colors">Promociones</a>
+          <Link href="/#catalogo" className="hover:text-[#DCA11D] transition-colors">
+            Menú
+          </Link>
+          <Link href="/#catalogo" className="hover:text-[#DCA11D] transition-colors">
+            Promociones
+          </Link>
           <a href="/ubicacion" className="flex items-center gap-1 text-[#DCA11D]">
             <MapPin className="h-4 w-4" aria-hidden="true" />
             <span>Cómo llegar</span>
