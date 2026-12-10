@@ -66,7 +66,6 @@ Completa aquí los usuarios registrados en tu base de datos antes de la presenta
 
 | Rol | Usuario (`username`) | Contraseña | Módulo principal |
 | :--- | :--- | :--- | :--- |
-| `Administradora` | *(completar)* | *(completar)* | `/admin`, `/analitica`, `/caja`, `/cocina` |
-| `Cajero` | *(completar)* | *(completar)* | `/caja`, `/cocina` |
-| `Cocina` | *(completar)* | *(completar)* | `/cocina` |
-| `Motorizado` | *(completar)* | *(completar)* | `/motorizado` |
+| Administradora | `admin` | `admin123` | `/admin`, `/analitica`, `/caja`, `/cocina` |
+| Cajero | `cajero` | `caja123` | `/caja`, `/cocina` |
+| Motorizado | `motorizado` | `moto123` | `/motorizado` |
